@@ -1,4 +1,4 @@
-import { calcularLPServico, calcularRetencoes, INSS_RET, parseBR, validar, CBS, IBS, PIS, COFINS, IRPJ_OBRAS, CSLL_OBRAS } from './calc.js';
+import { calcularLPServico, calcularRetencoes, INSS_RET, parseBR, validar, CBS, IBS, PIS, COFINS, IRPJ_OBRAS, CSLL_OBRAS, REDUCAO_OBRAS } from './calc.js';
 import { aplicarMascara, autocompletarMunicipio, municipioValido } from './campos.js';
 
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -28,7 +28,7 @@ const ABAS = {
     exemplo: 'Climatização de obra — edifício comercial',
     rotuloValor: 'Valor atual do serviço em obra (R$)',
     materiais: true,
-    aliq: { irpj: IRPJ_OBRAS, csll: CSLL_OBRAS },
+    aliq: { irpj: IRPJ_OBRAS, csll: CSLL_OBRAS, reducao: REDUCAO_OBRAS },
   },
 };
 
@@ -204,8 +204,8 @@ function montarResultado(r, d, cfg, ret) {
              <tr><td>(−) Materiais utilizados — dedução</td><td>${R(r.materiais)}</td></tr>
              <tr class="sub"><td>Base do ISS e retenções</td><td>${R(n.baseIss)}</td></tr>`
           : `<tr><td>Preço base do serviço</td><td>${R(n.precoBase)}</td></tr>`}
-        <tr><td>CBS (${P(CBS)}) <span class="tag">por fora - Cliente - Crédito*</span></td><td>${R(n.cbs)}</td></tr>
-        <tr><td>IBS (${P(IBS)}) <span class="tag">por fora - Cliente Crédito*</span></td><td>${R(n.ibs)}</td></tr>
+        <tr><td>CBS (${P(r.cbsAliquota)}) <span class="tag">por fora - Cliente - Crédito*</span></td><td>${R(n.cbs)}</td></tr>
+        <tr><td>IBS (${P(r.ibsAliquota)}) <span class="tag">por fora - Cliente Crédito*</span></td><td>${R(n.ibs)}</td></tr>
         <tr><td>ISS (${linhaIss}) <span class="tag">ainda vigente 2027</span></td><td>${R(n.iss)}</td></tr>
         <tr><td>IRPJ (${P(r.irpjAliquota)})</td><td>${R(n.irpj)}</td></tr>
         <tr><td>CSLL (${P(r.csllAliquota)})</td><td>${R(n.csll)}</td></tr>
@@ -229,6 +229,7 @@ function montarResultado(r, d, cfg, ret) {
 
   <div class="avisos">
     <p>* CBS e IBS destacados na nota: cobrados por fora do preço base.</p>
+    ${r.reducaoCbsIbs ? `<p>CBS e IBS com redução de ${P(r.reducaoCbsIbs, 0)} (CBS ${P(CBS)} e IBS ${P(IBS)} reduzidas): serviço de construção civil, no regime específico de bens imóveis (LC 214/2025, arts. 252, V, e 261; regulamento da CBS, arts. 360, V e § 13, e 379, na redação do Decreto nº 13.194/2026). Vale para instalação e montagem no local da obra de bens que se incorporam ao imóvel de forma permanente.</p>` : ''}
     <p>O ISS permanece até a implementação plena do IBS.</p>
     <p>“Lucro” é o saldo após os tributos considerados, antes de custos e despesas (equipamentos, materiais, mão de obra, deslocamento e despesas operacionais). A ferramenta não garante a preservação da margem real.</p>
     ${d.temMateriais ? '<p>Os materiais utilizados estão incluídos no valor total do serviço e foram deduzidos da base do ISS e das retenções de INSS e ISS. A base da CBS/IBS é o preço base menos o ISS com essa dedução. PIS, COFINS, IRPJ e CSLL incidem sobre o valor cheio.</p>' : ''}

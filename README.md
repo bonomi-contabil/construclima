@@ -6,6 +6,10 @@ Aplicação web estática (HTML + JS, sem build, sem login, sem banco). Tudo é 
 - **Precificador** (pós-reforma tributária 2027), duas abas:
   - Serviços de Instalações — Lucro Presumido
   - Serviços em Obras — Lucro Presumido (com a pergunta "Haverá adicional de materiais?"; se *Sim*, pede o valor)
+    - CBS e IBS com **redução de 50%**: serviço de construção civil, no regime específico de bens imóveis
+      (LC 214/2025, arts. 252, V, e 261; regulamentos da CBS e do IBS, arts. 360, V, e 379; definição de
+      construção civil no art. 360, §§ 13 a 15, do regulamento da CBS, na redação do Decreto nº 13.194/2026).
+      Instalações (fora de obra) seguem com alíquota cheia.
   - ISS não é fixo: informa-se o município da prestação e a alíquota manualmente.
 - **Orçamento:** em desenvolvimento (regras e cláusulas a definir).
 

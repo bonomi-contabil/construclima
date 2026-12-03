@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularLPServico, calcularRetencoes, IRPJ_OBRAS, CSLL_OBRAS, parseBR, validar } from '../js/calc.js';
+import { calcularLPServico, calcularRetencoes, IRPJ_OBRAS, CSLL_OBRAS, REDUCAO_OBRAS, parseBR, validar } from '../js/calc.js';
 
 const perto = (a, b, tol = 0.005) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
@@ -111,4 +111,24 @@ test('validação recusa vazio, zero, negativo e ISS fora do intervalo', () => {
   assert.equal(validar({ valor: 10, iss: 5, municipio: 'X', temMateriais: true, materiais: NaN }).length, 1);
   assert.equal(validar({ valor: 10, iss: 5, municipio: 'X', temMateriais: true, materiais: 5 }).length, 0);
   assert.equal(validar({ valor: 10, iss: 5, municipio: 'X', temMateriais: true, materiais: 10 }).length, 1);
+});
+
+test('Obras: CBS e IBS com redução de 50% (construção civil, regime de bens imóveis)', () => {
+  const cheio = calcularLPServico(1000, 5, 0, { irpj: IRPJ_OBRAS, csll: CSLL_OBRAS });
+  const r = calcularLPServico(1000, 5, 0, { irpj: IRPJ_OBRAS, csll: CSLL_OBRAS, reducao: REDUCAO_OBRAS });
+  perto(r.cbsAliquota, 0.0567, 1e-9);
+  perto(r.ibsAliquota, 0.0005, 1e-9);
+  perto(r.novo.baseCbsIbs, cheio.novo.baseCbsIbs);   // base não muda
+  perto(r.novo.precoBase, cheio.novo.precoBase);     // preço base não muda
+  perto(r.novo.cbs, 913.50 * 0.0567);                // 51,80
+  perto(r.novo.ibs, 913.50 * 0.0005);                // 0,46
+  perto(r.novo.totalNF, r.novo.precoBase + 913.50 * 0.0572);
+  perto(cheio.novo.cbs, 913.50 * 0.1134);            // sem redução continua igual
+});
+
+test('Instalações: sem redução de CBS/IBS', () => {
+  const r = calcularLPServico(1000, 5);
+  perto(r.cbsAliquota, 0.1134, 1e-9);
+  perto(r.ibsAliquota, 0.001, 1e-9);
+  assert.equal(r.reducaoCbsIbs, 0);
 });

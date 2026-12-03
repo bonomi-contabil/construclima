@@ -11,6 +11,11 @@ export const CSLL = 0.0288; // 2,88% (Serviços de Instalações)
 export const IRPJ_OBRAS = 0.012;
 export const CSLL_OBRAS = 0.0108;
 export const INSS_RET = 0.11; // retenção de INSS: 11%
+// Serviços em Obras: serviço de construção civil entra no regime específico de bens imóveis, com CBS e IBS
+// reduzidos em 50% (LC 214/2025, arts. 252, V, e 261; regulamentos da CBS e do IBS, arts. 360, V, e 379).
+// O Decreto nº 13.194/2026 (art. 360, §§ 13 a 15 do regulamento da CBS) inclui na construção civil a instalação
+// e montagem, no local da obra, de bens que se incorporam ao imóvel de forma permanente.
+export const REDUCAO_OBRAS = 0.5;
 
 // Converte texto em formato brasileiro ("1.000,00", "5", "2,5") para número.
 // Retorna NaN se não for um número válido.
@@ -38,12 +43,16 @@ export function parseBR(texto) {
  * @param {number} valorServico  valor total atual do serviço (R$), materiais incluídos
  * @param {number} issPercent    alíquota do ISS do município (%), ex.: 5 ou 2,5
  * @param {number} [materiais=0] materiais utilizados — dedução (R$)
- * @param {{irpj?: number, csll?: number}} [aliq] alíquotas de IRPJ/CSLL (padrão: instalações)
+ * @param {{irpj?: number, csll?: number, reducao?: number}} [aliq] alíquotas de IRPJ/CSLL (padrão: instalações)
+ *        e redução da CBS/IBS em fração (ex.: 0,5 = 50%; padrão: sem redução)
  */
 export function calcularLPServico(valorServico, issPercent, materiais = 0, aliq = {}) {
   const iss = issPercent / 100;
   const irpjA = aliq.irpj ?? IRPJ;
   const csllA = aliq.csll ?? CSLL;
+  const red = aliq.reducao ?? 0;
+  const cbsA = CBS * (1 - red);
+  const ibsA = IBS * (1 - red);
   const V = valorServico;      // valor total da nota atual
   const M = materiais;         // dedução da base do ISS
 
@@ -74,8 +83,8 @@ export function calcularLPServico(valorServico, issPercent, materiais = 0, aliq 
     baseIss,
     iss: issNovo,
     baseCbsIbs,
-    cbs: baseCbsIbs * CBS,
-    ibs: baseCbsIbs * IBS,
+    cbs: baseCbsIbs * cbsA,
+    ibs: baseCbsIbs * ibsA,
     irpj: precoBase * irpjA,
     csll: precoBase * csllA,
   };
@@ -85,7 +94,8 @@ export function calcularLPServico(valorServico, issPercent, materiais = 0, aliq 
   novo.precoCliente = novo.totalNF;
 
   const variacao = ((novo.totalNF - V) / V) * 100;
-  return { V, valorServico, materiais: M, issAliquota: iss, irpjAliquota: irpjA, csllAliquota: csllA, atual, novo, variacao };
+  return { V, valorServico, materiais: M, issAliquota: iss, irpjAliquota: irpjA, csllAliquota: csllA,
+    cbsAliquota: cbsA, ibsAliquota: ibsA, reducaoCbsIbs: red, atual, novo, variacao };
 }
 
 /**
