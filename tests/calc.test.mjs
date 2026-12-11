@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { calcularLPServico, calcularRetencoes, IRPJ_OBRAS, CSLL_OBRAS, REDUCAO_OBRAS, parseBR, validar } from '../js/calc.js';
+import { calcularLPServico, calcularRetencoes, IRPJ_OBRAS, CSLL_OBRAS, REDUCAO_OBRAS, CBS, parseBR, validar } from '../js/calc.js';
 
 const perto = (a, b, tol = 0.005) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
 
@@ -9,12 +9,12 @@ test('exemplo de referência do prompt: V = 1.000,00 e ISS 5%', () => {
   perto(r.novo.baseBruta, 913.50);
   perto(r.novo.precoBase, 961.58);
   perto(r.novo.baseCbsIbs, 913.50); // CBS/IBS sobre 913,50, sem arredondar o preço base
-  perto(r.novo.cbs, 103.59);
+  perto(r.novo.cbs, 95.00);
   perto(r.novo.ibs, 0.91);
-  perto(r.novo.totalNF, 1066.08);
+  perto(r.novo.totalNF, 1057.50);
   perto(r.atual.totalTributos, 163.30);
   perto(r.atual.lucro, 836.70);
-  perto(r.variacao, 6.608, 0.001);
+  perto(r.variacao, 5.750, 0.001);
 });
 
 test('ISS informado (2%) muda a conta', () => {
@@ -24,7 +24,7 @@ test('ISS informado (2%) muda a conta', () => {
   perto(r.novo.precoBase, 943.50 / 0.98);
   perto(r.novo.iss, (943.50 / 0.98) * 0.02);
   perto(r.novo.baseCbsIbs, 943.50);
-  perto(r.novo.totalNF, 943.50 / 0.98 + 943.50 * 0.1144);
+  perto(r.novo.totalNF, 943.50 / 0.98 + 943.50 * 0.105);
 });
 
 test('materiais (dedução) saem só da base do ISS e das retenções', () => {
@@ -37,9 +37,9 @@ test('materiais (dedução) saem só da base do ISS e das retenções', () => {
   for (const k of ['precoBase', 'irpj', 'csll']) perto(a.novo[k], b.novo[k]);
   perto(a.novo.precoBase, 961.58);
   perto(a.novo.baseCbsIbs, 926.00);   // 961,58 − 35,58
-  perto(a.novo.cbs, 105.01);
+  perto(a.novo.cbs, 96.30);
   perto(a.novo.ibs, 0.93);
-  perto(a.novo.totalNF, 961.5789 + 926.0 * 0.1144);
+  perto(a.novo.totalNF, 961.5789 + 926.0 * 0.105);
   perto(a.novo.baseIss, 961.5789 - 250);
   perto(a.novo.iss, (961.5789 - 250) * 0.05);
   const ret = calcularRetencoes(a, { reterInss: true, reterIss: true });
@@ -51,14 +51,14 @@ test('materiais (dedução) saem só da base do ISS e das retenções', () => {
 test('retenções de INSS (11%) e ISS sobre o preço base pós-reforma', () => {
   const r = calcularLPServico(1000, 5);
   const sem = calcularRetencoes(r);
-  perto(sem.bruto, 1066.08);
-  perto(sem.liquido, 1066.08);
+  perto(sem.bruto, 1057.50);
+  perto(sem.liquido, 1057.50);
   const inss = calcularRetencoes(r, { reterInss: true });
   perto(inss.inss, 961.5789 * 0.11);
-  perto(inss.liquido, 1066.0833 - 105.7737);
+  perto(inss.liquido, 1057.4964 - 105.7737);
   const ambos = calcularRetencoes(r, { reterInss: true, reterIss: true });
   perto(ambos.iss, 961.5789 * 0.05);
-  perto(ambos.liquido, 1066.0833 - 105.7737 - 48.0789);
+  perto(ambos.liquido, 1057.4964 - 105.7737 - 48.0789);
   // com materiais, a base das retenções é preço base − materiais
   const m = calcularLPServico(1000, 5, 500);
   const rm = calcularRetencoes(m, { reterInss: true, reterIss: true });
@@ -76,7 +76,7 @@ test('Serviços em Obras: IRPJ 1,20% e CSLL 1,08%; pós-reforma sem PIS/COFINS',
   perto(r.novo.precoBase, 961.58);
   perto(r.novo.irpj, 961.5789 * 0.012); perto(r.novo.csll, 961.5789 * 0.0108);
   perto(r.novo.totalTributos, r.novo.iss + r.novo.irpj + r.novo.csll + r.novo.cbs + r.novo.ibs);
-  perto(r.novo.totalNF, 1066.08);
+  perto(r.novo.totalNF, 1057.50);
   assert.equal(r.novo.pis, undefined);
 });
 
@@ -116,19 +116,19 @@ test('validação recusa vazio, zero, negativo e ISS fora do intervalo', () => {
 test('Obras: CBS e IBS com redução de 50% (construção civil, regime de bens imóveis)', () => {
   const cheio = calcularLPServico(1000, 5, 0, { irpj: IRPJ_OBRAS, csll: CSLL_OBRAS });
   const r = calcularLPServico(1000, 5, 0, { irpj: IRPJ_OBRAS, csll: CSLL_OBRAS, reducao: REDUCAO_OBRAS });
-  perto(r.cbsAliquota, 0.0567, 1e-9);
+  perto(r.cbsAliquota, 0.052, 1e-9);
   perto(r.ibsAliquota, 0.0005, 1e-9);
   perto(r.novo.baseCbsIbs, cheio.novo.baseCbsIbs);   // base não muda
   perto(r.novo.precoBase, cheio.novo.precoBase);     // preço base não muda
-  perto(r.novo.cbs, 913.50 * 0.0567);                // 51,80
+  perto(r.novo.cbs, 913.50 * 0.052);                // 47,50
   perto(r.novo.ibs, 913.50 * 0.0005);                // 0,46
-  perto(r.novo.totalNF, r.novo.precoBase + 913.50 * 0.0572);
-  perto(cheio.novo.cbs, 913.50 * 0.1134);            // sem redução continua igual
+  perto(r.novo.totalNF, r.novo.precoBase + 913.50 * 0.0525);
+  perto(cheio.novo.cbs, 913.50 * CBS);            // sem redução continua igual
 });
 
 test('Instalações: sem redução de CBS/IBS', () => {
   const r = calcularLPServico(1000, 5);
-  perto(r.cbsAliquota, 0.1134, 1e-9);
+  perto(r.cbsAliquota, CBS, 1e-9);
   perto(r.ibsAliquota, 0.001, 1e-9);
   assert.equal(r.reducaoCbsIbs, 0);
 });

@@ -1,8 +1,8 @@
 // Fórmulas do Precificador pós-reforma tributária (Lucro Presumido — Serviços).
 // Somente cálculo: sem formatação nem DOM. Precisão integral; arredondar só na exibição.
 
-export const CBS = 0.1134; // 11,34%
-export const IBS = 0.001;  // 0,10%
+export const CBS = 0.104;  // 10,40% em 2027 e 2028: referência de 10,5% fixada pelo Senado (PRS 76/2026) menos 0,1 p.p. do IBS
+export const IBS = 0.001;  // 0,10% em 2027 e 2028 (0,05% estadual + 0,05% municipal; LC 214/2025, art. 344)
 export const PIS = 0.0065; // 0,65%
 export const COFINS = 0.03; // 3,00%
 export const IRPJ = 0.048; // 4,80% (Serviços de Instalações)
